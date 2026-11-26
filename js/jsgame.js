@@ -30,7 +30,7 @@ tutorial.src = "assets/tutorial.png"
 
 const border_top = 10;//pixels van de border van het scherm waar de muur is
 const border_bottom = 20;//andere waarde voor onder kant en zijkanten
-const border_x = 35;
+const border_x = 23;
 
 const keys = {};
 window.addEventListener("keydown", (e) => { keys[e.key] = true; });//trackt welke keys worden ingedrukt
