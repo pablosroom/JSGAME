@@ -28,7 +28,7 @@ const basement = new Image();
 const tutorial = new Image();
 isaac.src = "assets/isaac_sheet.png";
 basement.src = "assets/basement.png"
-bullet.src = "assets/ineedmorebullets.png"
+
  
 const border_top = 10;//pixels van de border van het scherm waar de muur is
 const border_bottom = 20;//andere waarde voor onder kant en zijkanten
@@ -166,7 +166,6 @@ function draw(){
  
     ctx.drawImage(basement, 0, 0, world.width, world.height);
     drawIsaac();
-    drawBullet();
     ctx.restore();//alles dat hieronder staat beweegt NIET met de camera!
 }
  
