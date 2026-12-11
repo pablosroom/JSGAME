@@ -25,10 +25,10 @@ const world = { width: 3210, height: 1550 };
 const camera = { x: 0, y: 0 };
 const isaac = new Image();
 const basement = new Image();
-const tutorial = new Image();
+const bullet = new Image();
 isaac.src = "assets/isaac_sheet.png";
 basement.src = "assets/basement.png"
-
+bullet.src = "assets/ineedmorebullets.png"
  
 const border_top = 10;//pixels van de border van het scherm waar de muur is
 const border_bottom = 20;//andere waarde voor onder kant en zijkanten
@@ -120,7 +120,23 @@ function drawIsaac() {
 }
  
 const aim = { dir: null }; //null = niet aan het aimen
- 
+
+let bullets = []; //lijst met alle kogels die nu in de wereld zijn (let, want filter maakt een nieuwe lijst)
+const bulletDir = {
+    left:  { x: -1, y: 0 },
+    right: { x: 1,  y: 0 },
+    up:    { x: 0,  y: -1 },
+    down:  { x: 0,  y: 1 }
+};
+const bulletSpeed = 400; //pixels per seconde
+const bulletStart = { //waar de loop van het pistool is, vanaf de linkerbovenhoek van isaac (schattingen, pas aan op het oog)
+    left:  { x: -16, y: 19 },
+    right: { x: 48,  y: 19 },
+    up:    { x: 16,  y: -10 },
+    down:  { x: 16,  y: 44 }
+};
+const shoot = { cooldown: 0, delay: 0.25 }; //delay = seconden tussen twee schoten, cooldown telt af naar 0
+
 function update_aim() {
     if (keys["ArrowLeft"]) aim.dir = "left";
     else if (keys["ArrowRight"]) aim.dir = "right";
@@ -163,12 +179,45 @@ function draw(){
  
     ctx.save();
     ctx.translate(-camera.x, -camera.y);//alles dat hieronder staat beweegt met de camera!
- 
+
     ctx.drawImage(basement, 0, 0, world.width, world.height);
+
+    for (const b of bullets) { //tekent elke kogel in de lijst, na de vloer maar voor isaac
+        ctx.drawImage(bullet, Math.round(b.x - bullet.naturalWidth / 2), Math.round(b.y - bullet.naturalHeight / 2)); //b.x en b.y zijn het midden van de kogel
+    }
+
     drawIsaac();
     ctx.restore();//alles dat hieronder staat beweegt NIET met de camera!
 }
- 
+
+function spawn_bullet(){
+    if (aim.dir !== null && shoot.cooldown === 0) { //alleen schieten als je aimt en het pistool klaar is
+        const dir = bulletDir[aim.dir];
+        const start = bulletStart[aim.dir];
+
+        bullets.push({
+            x: sprite.x + start.x, //begint bij de loop van het pistool
+            y: sprite.y + start.y,
+            vx: dir.x * bulletSpeed,
+            vy: dir.y * bulletSpeed
+        });
+
+        shoot.cooldown = shoot.delay; //het pistool moet nu wachten
+    }
+}
+
+function update_bullets(dt){
+    for (const b of bullets) {
+        b.x += b.vx * dt; //zelfde formule als isaac: snelheid * tijd
+        b.y += b.vy * dt;
+    }
+
+    bullets = bullets.filter((b) => //houdt alleen de kogels over die nog binnen de muren zijn
+        b.x > border_x && b.x < world.width - border_x &&
+        b.y > border_top && b.y < world.height - border_bottom
+    );
+}
+
 let lastTime = 0;
 function loop(time) {
     const dt = Math.min((time - lastTime) / 1000, 0.05);  // seconde sinds de laatste frame
@@ -182,7 +231,11 @@ function loop(time) {
     if (keys["KeyS"]) movedown(dt);
  
     update_aim(); //bepaalt elke frame welke kant isaac aimt
- 
+
+    shoot.cooldown = Math.max(0, shoot.cooldown - dt); //telt af naar 0, maar nooit eronder
+    spawn_bullet(); //moet na update_aim, anders gebruikt het de richting van de vorige frame
+    update_bullets(dt);
+
     if (moving) anim.time += dt; //de animatie timer loopt alleen tijdens het lopen
     else anim.time = 0; //stilstaan = terug naar het eerste frame
  
