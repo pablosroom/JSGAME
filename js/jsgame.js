@@ -122,13 +122,14 @@ function drawIsaac() {
 const aim = { dir: null }; //null = niet aan het aimen
 
 let bullets = []; //lijst met alle kogels die nu in de wereld zijn (let, want filter maakt een nieuwe lijst)
-const bulletDir = {
-    left:  { x: -1, y: 0 },
-    right: { x: 1,  y: 0 },
-    up:    { x: 0,  y: -1 },
-    down:  { x: 0,  y: 1 }
+const bulletDir = { //angle = hoe ver de kogel gedraaid wordt (de afbeelding wijst naar rechts), mirror = spiegelen zodat de kogel bij links niet ondersteboven staat
+    left:  { x: -1, y: 0,  angle: Math.PI,      mirror: true },
+    right: { x: 1,  y: 0,  angle: 0,            mirror: false },
+    up:    { x: 0,  y: -1, angle: -Math.PI / 2, mirror: false },
+    down:  { x: 0,  y: 1,  angle: Math.PI / 2,  mirror: false }
 };
 const bulletSpeed = 400; //pixels per seconde
+const bulletH = 4; //dikte van de kogel in pixels, even breed als de loop van het pistool
 const bulletStart = { //waar de loop van het pistool is, vanaf de linkerbovenhoek van isaac (schattingen, pas aan op het oog)
     left:  { x: -16, y: 19 },
     right: { x: 48,  y: 19 },
@@ -182,8 +183,15 @@ function draw(){
 
     ctx.drawImage(basement, 0, 0, world.width, world.height);
 
+    const bulletW = bulletH * (bullet.naturalWidth / bullet.naturalHeight || 1); //lengte volgt de verhouding van de afbeelding, zodat hij niet uitgerekt wordt
+
     for (const b of bullets) { //tekent elke kogel in de lijst, na de vloer maar voor isaac
-        ctx.drawImage(bullet, Math.round(b.x - bullet.naturalWidth / 2), Math.round(b.y - bullet.naturalHeight / 2)); //b.x en b.y zijn het midden van de kogel
+        ctx.save();
+        ctx.translate(Math.round(b.x), Math.round(b.y)); //zet het nulpunt op het midden van de kogel
+        ctx.rotate(b.angle); //draait de kogel naar zijn richting
+        if (b.mirror) ctx.scale(1, -1); //alleen bij links, zodat de kogel niet ondersteboven staat
+        ctx.drawImage(bullet, -bulletW / 2, -bulletH / 2, bulletW, bulletH); //getekend rond het nulpunt, dus draait hij om zijn midden
+        ctx.restore();
     }
 
     drawIsaac();
@@ -191,18 +199,20 @@ function draw(){
 }
 
 function spawn_bullet(){
-    if (aim.dir !== null && shoot.cooldown === 0) { //alleen schieten als je aimt en het pistool klaar is
+    if (aim.dir !== null && shoot.cooldown === 0) { //alleen schieten als je aimt en de pistol klaar is
         const dir = bulletDir[aim.dir];
         const start = bulletStart[aim.dir];
 
         bullets.push({
-            x: sprite.x + start.x, //begint bij de loop van het pistool
+            x: sprite.x + start.x, //begint bij de loop van de pistol
             y: sprite.y + start.y,
             vx: dir.x * bulletSpeed,
-            vy: dir.y * bulletSpeed
+            vy: dir.y * bulletSpeed,
+            angle: dir.angle, //elke bullet onthoudt hoe hij gedraaid moet worden
+            mirror: dir.mirror
         });
 
-        shoot.cooldown = shoot.delay; //het pistool moet nu wachten
+        shoot.cooldown = shoot.delay; //de pistol moet nu even wachten
     }
 }
 
